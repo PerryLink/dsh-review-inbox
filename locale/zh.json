@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "人工例外队列",
+    "description": "auto-review 回退与 permission-rules ask 的本地人工例外队列：添加、列出、查看与解决条目，不保存工具参数原文。"
+  }
+}

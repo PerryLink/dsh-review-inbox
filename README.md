@@ -1,0 +1,432 @@
+# dsh-review-inbox
+
+**Not affiliated with DeepSeek.** DeepSeek Harness, DeepSeek, and their marks
+belong to their respective owners; this is an independent community plugin.
+
+A narrow **local human-exception queue** for `dsh-auto-review` fallbacks and
+`dsh-permission-rules` asks in DeepSeek Harness (DSH). It records an exception,
+lets an operator list and inspect it, and records an approve / reject /
+supersede decision with a note. It is intentionally small.
+
+> **MVP status (0.1.0):** the bundle, tools, tests and adapter contract are
+> implemented; **automatic ingestion from auto-review / permission-rules is
+> not wired** (see [Adapter integration](#adapter-integration-not-auto-wired)).
+> It has not been installed into a live DSH profile or published to npm.
+
+## MVP boundary
+
+In scope:
+
+- Four tools registered on the host `tools` service: `review_inbox_add`,
+  `review_inbox_list`, `review_inbox_show`, `review_inbox_resolve`.
+- Local persistence in `$DSH_HOME/storages/dsh-review-inbox/items.jsonl`.
+- Deduplication of an identical **open** item, source/session filtering, and
+  an immutable resolution record (`resolvedAt`, `resolvedBy`, `note`).
+- Privacy: raw tool arguments are never accepted or stored; only an
+  allow-listed `evidence` object and an optional SHA-256 `toolArgsHash`.
+
+Out of scope for this MVP:
+
+- No owner, SLA, priority, multi-level approval, comment threads, or full
+  ticket fields.
+- No IM, chat, email, or webhook notifications.
+- No approval execution: resolving an inbox item does **not** approve, replay,
+  or retry a tool call; it only records a human decision.
+- No automatic event ingestion from auto-review or permission-rules. No
+  plugin UI/panel.
+- No edits to `dsh-auto-review` or `dsh-permission-rules`; their integration
+  call sites remain a separate change.
+
+## Install and status
+
+The package has no runtime dependencies (Node built-ins only). When installed
+as a local DSH bundle, `cordis.patch.yml` inserts the `dsh-review-inbox` row
+and `apply()` registers the four tools. This MVP was exercised with
+`node --test`; it was **not** installed or activated in the running DSH
+profile, so the plugin row, icon and locale rendering remain unverified in
+the GUI.
+
+For manual/local development, point `DSH_HOME` at a throwaway directory before
+calling the tools. Never point tests at the real `$DSH_HOME`.
+
+## Storage
+
+```text
+$DSH_HOME/storages/dsh-review-inbox/
+  items.jsonl      # append-only item snapshots; last record per id wins
+  items.jsonl.lock # transient exclusive lock used by add/resolve
+```
+
+- Writes are serialized with an exclusive lock file (`wx`, 30 s stale
+  threshold); each add or resolve appends one full item JSON line.
+- Reads fold the whole file by `id` (last write wins, first-seen order
+  preserved). There is no in-memory cache, so a new process sees the file as
+  it stands.
+- Malformed lines (for example a torn write) are skipped; a missing trailing
+  newline is repaired before the next append.
+- `DSH_HOME` defaults to `~/.dsh` when unset. Nothing is written outside the
+  storage directory.
+
+## Data model
+
+```json
+{
+  "id": "ri_5f0e...",
+  "sessionId": "9ecb243d-...",
+  "tool": "bash",
+  "ruleId": "auto:0123456789abcdef",
+  "source": "permission-rules",
+  "reason": "write outside the workspace requires approval",
+  "evidence": {
+    "permissionDecision": {
+      "action": "ask",
+      "outcome": "ask",
+      "ruleId": "auto:0123456789abcdef",
+      "ruleIndex": 2
+    },
+    "toolArgsHash": "a3f1...64 hex..."
+  },
+  "status": "open",
+  "createdAt": "2026-12-14T12:00:00.000Z",
+  "resolvedAt": null,
+  "resolvedBy": null,
+  "note": null
+}
+```
+
+- `source`: `auto-review` or `permission-rules`.
+- `status`: `open`, `approved`, `rejected`, or `superseded`.
+- `evidence`: optional `autoReviewVerdict`, `permissionDecision`, and
+  `toolArgsHash`; no other fields are accepted. `toolArgsHash` is a SHA-256 hex
+  digest (an optional `sha256:` prefix and uppercase hex are normalized).
+- Resolution metadata is stored as `createdAt`, `resolvedAt`, `resolvedBy`
+  (the `by` input), and `note`. Open items store `null` for the three
+  resolution fields.
+- An item is never mutated in place: resolution and superseding append a new
+  snapshot with the same `id`; the latest snapshot wins.
+
+## Tools
+
+### `review_inbox_add`
+
+Input schema (additional properties are rejected at runtime):
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "sessionId", "tool", "reason"],
+  "properties": {
+    "source": { "type": "string", "enum": ["auto-review", "permission-rules"] },
+    "sessionId": { "type": "string" },
+    "tool": { "type": "string" },
+    "ruleId": { "type": "string" },
+    "reason": { "type": "string" },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autoReviewVerdict": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reviewId": { "type": "string" },
+            "decision": { "type": "string", "enum": ["allow", "deny"] },
+            "fallback": { "type": "string", "enum": ["timeout", "cancelled", "unavailable", "schema"] },
+            "riskLevel": { "type": "string", "enum": ["low", "medium", "high"] },
+            "escalation": { "type": "string", "enum": ["risk-policy"] },
+            "outcome": { "type": "string", "enum": ["allowed-once", "rejected", "cancelled", "unavailable"] }
+          }
+        },
+        "permissionDecision": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": { "type": "string", "enum": ["allow", "deny", "ask", "passthrough"] },
+            "outcome": { "type": "string", "enum": ["allow", "deny", "ask"] },
+            "ruleId": { "type": "string" },
+            "ruleIndex": { "type": "integer" },
+            "dryRun": { "type": "boolean" }
+          }
+        },
+        "toolArgsHash": { "type": "string" }
+      }
+    }
+  }
+}
+```
+
+Limits: `sessionId` and `tool` ≤ 200 chars, `ruleId` ≤ 256, `reason` ≤ 2000,
+`id` ≤ 200. `ruleId` falls back to `evidence.permissionDecision.ruleId` when
+omitted, otherwise it is stored as `null`.
+
+Deduplication: an **open** item with the same fingerprint (source, sessionId,
+tool, ruleId, reason, normalized evidence) is returned unchanged with
+`deduplicated: true`; nothing is appended. The same payload reported after the
+item was resolved creates a new open item (a new occurrence). Use
+`review_inbox_resolve` with `supersede` to retire stale open items.
+
+### `review_inbox_list`
+
+```json
+{ "status": "open", "sessionId": "9ecb243d-...", "source": "auto-review", "limit": 100 }
+```
+
+All fields are optional. `status` defaults to `open` and accepts `open`,
+`approved`, `rejected`, `superseded`, or `all`; `limit` is 1–500 (default 100).
+Results are ordered oldest-first. Output: `{ ok, count, total, items }`, where
+`count` is the returned page and `total` is the number of matching items.
+
+### `review_inbox_show`
+
+Input: `{ "id": "ri_..." }`. Returns `{ ok, item }` for any status, or
+`{ ok: false, code: "NOT_FOUND", error }`.
+
+### `review_inbox_resolve`
+
+Input:
+
+```json
+{ "id": "ri_...", "decision": "approve", "note": "one-off write approved", "by": "operator-a" }
+```
+
+`decision` is `approve` → `approved`, `reject` → `rejected`, or `supersede` →
+`superseded`. `note` and `by` are optional. Only `open` items can be resolved;
+a second resolve returns `code: "NOT_OPEN"` and the stored item is unchanged.
+
+Errors are returned as `{ ok: false, code, error }` with codes `INVALID_INPUT`,
+`NOT_FOUND`, `NOT_OPEN`, or `STORAGE_ERROR`. Error messages never echo
+rejected values (so a mistaken raw-argument field is not persisted in a tool
+error).
+
+## Adapter integration (not auto-wired)
+
+### Verdict: automatic ingestion is not enabled
+
+Checked on 2026-12-14 against DSH `0.3.0-rc.2` and the checkouts
+`dsh-auto-review@0.15.12` / `dsh-permission-rules@0.8.15`:
+
+1. **Neither plugin emits a listenable approval/fallback Cordis event.**
+   Neither registers a model-facing tool (`ctx.tools.register`) or declares a
+   custom Cordis event; both register slash commands, waterfall listeners,
+   and a runtime service.
+   - `dsh-auto-review` registers `approval/request` (answerer), `tools/post-execute`,
+     `agent/pre-step`, `/auto-review`, and provides `autoReviewRuntime`. It
+     emits no `ctx.emit` hook; its fallback is recorded in the durable
+     `autoReview/verdict` (or `plugin:dsh-auto-review/verdict`) session event
+     only when `auditMayAppend()` is true.
+   - `dsh-permission-rules` registers `tools/pre-execute`, `tools/post-execute`,
+     `/rules`, and provides `permissionRulesRuntime`. It emits no `ctx.emit`
+     hook; its decisions land in `permissionRules/decision` session events only
+     when its audit writer is available.
+   - Both runtime services are evaluation/answerer surfaces, not observer APIs
+     (`autoReviewRuntime.answerDetailed` is the answerer entry; no callback
+     stream; `permissionRulesRuntime` exposes rule loading/commands).
+2. **On DSH 0.3.0-rc.2 those audit events are not a reliable listening
+   surface.**
+   - `appendPluginRecord` is exported from `@deepseek-ai/dsh-session-store` in
+     0.3.0-rc.2, not from `@deepseek-ai/dsh-session`, where auto-review 0.15.12
+     looks for it. With its checked-out peer (`0.2.3-alpha.4`),
+     `isUnmarkedHostVersion` is true and `loadAppendPluginRecord()` returns
+     `null`, so auto-review disables session-log audit and falls back to its
+     in-memory mirror. (Its unmarked-host table also does not recognize
+     `0.3.0-rc.2`.)
+   - `dsh-permission-rules` classifies `0.3.0-rc.2` as an unmarked host
+     (`isUnmarkedHostVersion('0.3.0-rc.2') === true`) and disables session-log
+     audit before its first append. No `permissionRules/decision` event lands.
+3. **First-party `approval/asked` / `approval/decided` cannot attribute the
+   source.** They carry `toolName`, `callId`, `reason`, and an outcome, but no
+   source, `ruleId`, or auto-review fallback marker. To use them we would have
+   to guess whether an ask came from permission-rules or that a decision was an
+   auto-review fallback. This MVP does not guess; it exposes a deliberate
+   adapter boundary instead.
+
+   Likewise, the listenable `approval/request` waterfall and a
+   `tools/pre-execute` observer cannot attribute the exception: the former
+   carries `toolName`/`callId`/`reason` but no arguments, `ruleId`, or
+   fallback marker, and the latter only sees the final pre-execute decision
+   without telling whether a permission rule or another asker produced it.
+
+If auto-review or permission-rules later exposes an observer hook or calls
+`review_inbox_add`, the schemas above are ready. Wiring either call site is a
+change in those repositories and is **not** part of this MVP.
+
+### How `dsh-auto-review` would call `review_inbox_add`
+
+Map an `autoReview/verdict` event (or the equivalent in `review()` / `finish()`)
+when it is a human exception. The optional helper
+`autoReviewVerdictToInput(sessionId, verdict, options)` from
+`dsh-review-inbox/adapters` implements exactly this mapping:
+
+- Trigger: `fallback` present, `escalation === 'risk-policy'`, or `outcome`
+  absent (the request was delegated to the human approval chain, including
+  `denyPolicy: 'ask'`). Settled `allow` / `deny` verdicts with an `outcome` and
+  no fallback/escalation are ordinary auto-review decisions and are skipped.
+  `autoReview/rejection` (deterministic `never`) and `autoReview/circuit` are
+  not mapped.
+- `source`: `"auto-review"`.
+- `sessionId`: `request.agent.session.id` (or the owning session id of the
+  verdict event).
+- `tool`: `verdict.toolName`.
+- `ruleId`: the adapter's matched risk/policy id when it has one, else omitted
+  (`null` in the stored item).
+- `reason`: derived as `auto-review fallback (<kind>): <error>`, an escalation
+  summary, or an unsettled-request summary; a caller may pass a redacted
+  override. Keep it ≤ 2000 characters.
+- `evidence.autoReviewVerdict`: allow-listed subset `{ reviewId, decision,
+  fallback, riskLevel, escalation, outcome }`.
+- `evidence.toolArgsHash`: SHA-256 of the pending call's canonical arguments
+  when the adapter has them. The `approval/request` payload exposes `toolName`
+  and `callId` but **not** arguments; hash from the logged `tool/call` when
+  available or omit the hash. Never pass raw arguments.
+
+Example (conceptual call site; not applied in auto-review 0.15.12):
+
+```js
+import { autoReviewVerdictToInput } from 'dsh-review-inbox/adapters'
+
+// Inside auto-review after a verdict / fallback, or in a bridge that observes it:
+const input = autoReviewVerdictToInput(session.id, verdict, { toolArgsHash })
+if (input) {
+  // Either invoke the model/host tool `review_inbox_add` with `input`,
+  // or, if this package is imported directly:
+  // await import('dsh-review-inbox').then(({ addItem }) => addItem(input))
+}
+```
+
+Direct `review_inbox_add` payload for a fallback:
+
+```json
+{
+  "source": "auto-review",
+  "sessionId": "9ecb243d-...",
+  "tool": "bash",
+  "reason": "auto-review fallback (timeout): reviewer timed out after 5000ms",
+  "evidence": {
+    "autoReviewVerdict": {
+      "reviewId": "rv-1",
+      "fallback": "timeout",
+      "outcome": "rejected"
+    },
+    "toolArgsHash": "a3f1...64 hex..."
+  }
+}
+```
+
+### How `dsh-permission-rules` would call `review_inbox_add`
+
+Use the ask branch of `PermissionRulesRuntime.preExecute()` (where `exec.name`
+and `exec.arguments` exist) or a consumer of a durable
+`permissionRules/decision` event. The optional helper
+`permissionRulesDecisionToInput(sessionId, decision, options)` implements the
+mapping:
+
+- Trigger: `(action === 'ask' || outcome === 'ask') && !dryRun`. Dry-run
+  matches did not enforce and are skipped. Proxy-level
+  `permissionRules/network` ask blocks are not mapped in this MVP.
+- `source`: `"permission-rules"`.
+- `sessionId`: `exec.agent.session.id` (or the event's session id).
+- `tool`: `decision.toolName` (`exec.name`).
+- `ruleId`: `decision.ruleId` (or the matched rule's `ruleId`), else omitted.
+- `reason`: `decision.reason` / the matched rule's `reason`; a caller may pass
+  a redacted override.
+- `evidence.permissionDecision`: `{ action, outcome, ruleId, ruleIndex, dryRun }`.
+- `evidence.toolArgsHash`: `sha256ToolArgs(exec.arguments)` — the helper hashes
+  canonical JSON; the arguments themselves never enter the inbox. Rule file
+  paths and `cwd` are intentionally not copied into evidence.
+
+Example (conceptual call site; not applied in permission-rules 0.8.15):
+
+```js
+import { permissionRulesDecisionToInput } from 'dsh-review-inbox/adapters'
+
+// In the ask branch of preExecute(exec, next), before returning { kind: 'ask', ... }:
+const input = permissionRulesDecisionToInput(exec.agent?.session.id, {
+  toolName: exec.name,
+  action: 'ask',
+  outcome: 'ask',
+  ruleId: hit?.rule.ruleId,
+  ruleIndex: hit?.ruleIndex,
+  reason,
+}, { toolArgs: exec.arguments })
+if (input) addItem(input) // or invoke the review_inbox_add tool
+```
+
+Direct `review_inbox_add` payload for an ask:
+
+```json
+{
+  "source": "permission-rules",
+  "sessionId": "9ecb243d-...",
+  "tool": "bash",
+  "ruleId": "auto:0123456789abcdef",
+  "reason": "write outside the workspace requires approval",
+  "evidence": {
+    "permissionDecision": {
+      "action": "ask",
+      "outcome": "ask",
+      "ruleId": "auto:0123456789abcdef",
+      "ruleIndex": 2
+    },
+    "toolArgsHash": "a3f1...64 hex..."
+  }
+}
+```
+
+### Computing `toolArgsHash`
+
+`sha256ToolArgs` in `dsh-review-inbox/adapters` hashes canonical JSON (object
+keys sorted recursively, arrays in order) with SHA-256 and returns a
+64-character lowercase hex digest. Any adapter that uses the same canonical
+JSON produces the same hash; never substitute a hash of a display string or
+paste arguments into `reason`.
+
+## Privacy
+
+- Raw tool arguments are rejected at the top level and inside `evidence`
+  (unknown fields such as `toolArgs` or `arguments` cause `INVALID_INPUT`).
+- `toolArgsHash` must look like a SHA-256 digest; plaintext values are rejected.
+- Evidence is an allow-list; rule file paths, `cwd`, and user/agent text are
+  not stored by the inbox.
+- `reason` is free text supplied by the caller; redact it before calling. The
+  inbox bounds its length but does not attempt secret scanning.
+- Data stays on the local machine under `$DSH_HOME/storages/dsh-review-inbox`.
+  There is no network access, IM/email, or telemetry in this plugin.
+
+## Tests
+
+```sh
+node --test tests/*.test.mjs
+```
+
+Coverage:
+
+- `tests/inbox.test.mjs` — add/list/show/resolve (approve, reject, supersede),
+  session/source/status filters, dedupe of repeated open adds, privacy
+  rejection of raw arguments, ruleId/hash normalization, persistence across a
+  fresh child process, torn-line recovery, and tool disposal.
+- `tests/adapters.test.mjs` — canonical `sha256ToolArgs`, auto-review
+  fallback/escalation/unsettled mapping vs skipped settled verdicts,
+  permission-rules ask mapping vs dry-run/allow/passthrough, dedupe, and
+  plaintext-absence checks.
+- `tests/plugin.test.mjs` — manifest/engines/patch/license/locale/icon checks,
+  README boundary/non-affiliation checks, DSH schema-subset checks, and schema
+  validation of every tool's output and rendered text.
+
+Tests use a `mkdtemp` directory as `DSH_HOME` and remove it afterwards; they
+never touch the real profile's storage.
+
+## Compatibility and unverified items
+
+- Targets DSH `0.3.x` (`engines.dsh: >=0.2.1-0 <0.4.0-0`), Node
+  `^22.19.0 || >=24.0.0`; verified with Node `24.22.3` running `node --test`.
+- Inspected against the DSH `0.3.0-rc.2` checkout for the adapter/event
+  evidence above; **not installed or activated** in a live DSH profile.
+- Not verified: rendered plugin row/icon/locale in the Web GUI; live
+  auto-review/permission-rules call sites (not wired); network/IM delivery
+  (out of scope); concurrent multi-process contention under heavy load.
+- No changes were made to `dsh-auto-review` or `dsh-permission-rules`.
+
+## License
+
+Apache-2.0. See [LICENSE](./LICENSE). Not affiliated with DeepSeek.

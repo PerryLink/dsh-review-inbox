@@ -1,0 +1,6 @@
+# dsh-review-inbox bundle layer: register the four review_inbox_* tools.
+# Storage is derived from $DSH_HOME/storages/dsh-review-inbox; there is no config.
+- insert:
+    - id: dsh-review-inbox
+      name: dsh-review-inbox
+      config: {}
