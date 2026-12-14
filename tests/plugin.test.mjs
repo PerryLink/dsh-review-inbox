@@ -81,7 +81,9 @@ test('README states non-affiliation, MVP boundaries and the adapter contract', a
   const readme = await readText('README.md')
   assert.match(readme, /not affiliated with DeepSeek/i)
   assert.match(readme, /MVP boundary/i)
-  assert.match(readme, /not (?:automatically )?wired|未自动接入|not auto-integrated/i)
+  assert.match(readme, /Automatic ingestion/i)
+  assert.match(readme, /session\/event/)
+  assert.match(readme, /0\.3\.0-rc\.2/)
   assert.match(readme, /\$DSH_HOME\/storages\/dsh-review-inbox/)
   for (const tool of ['review_inbox_add', 'review_inbox_list', 'review_inbox_show', 'review_inbox_resolve']) {
     assert.ok(readme.includes(tool), `README documents ${tool}`)

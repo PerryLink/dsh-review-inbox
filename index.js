@@ -40,6 +40,7 @@ import {
   isPermissionRulesAsk,
   permissionRulesDecisionToInput,
 } from './lib/adapters.mjs'
+import { createIngestListener } from './lib/ingest.mjs'
 
 export const name = 'dsh-review-inbox'
 export const inject = ['tools']
@@ -401,6 +402,9 @@ function makeTools() {
 export function apply(ctx) {
   for (const tool of makeTools()) {
     ctx.effect(() => ctx.tools.register(tool), `dsh-review-inbox: ${tool.name}`)
+  }
+  if (typeof ctx.on === 'function') {
+    ctx.on('internal/dispatch', createIngestListener(), { global: true })
   }
 }
 

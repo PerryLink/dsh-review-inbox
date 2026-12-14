@@ -9,8 +9,10 @@ lets an operator list and inspect it, and records an approve / reject /
 supersede decision with a note. It is intentionally small.
 
 > **MVP status (0.1.0):** the bundle, tools, tests and adapter contract are
-> implemented; **automatic ingestion from auto-review / permission-rules is
-> not wired** (see [Adapter integration](#adapter-integration-not-auto-wired)).
+> implemented. Automatic ingestion listens to `session/event` dispatch for
+> `autoReview/verdict` and `permissionRules/decision`; it is best-effort and
+> depends on the source plugin emitting its audit event (both may disable
+> session audit on 0.3.0-rc.2). See [Automatic ingestion](#automatic-ingestion).
 > It has not been installed into a live DSH profile or published to npm.
 
 ## MVP boundary
@@ -32,8 +34,8 @@ Out of scope for this MVP:
 - No IM, chat, email, or webhook notifications.
 - No approval execution: resolving an inbox item does **not** approve, replay,
   or retry a tool call; it only records a human decision.
-- No automatic event ingestion from auto-review or permission-rules. No
-  plugin UI/panel.
+- Automatic ingestion is best-effort session-event listening; no backfill,
+  no retry, and no plugin UI/panel.
 - No edits to `dsh-auto-review` or `dsh-permission-rules`; their integration
   call sites remain a separate change.
 
@@ -199,9 +201,26 @@ Errors are returned as `{ ok: false, code, error }` with codes `INVALID_INPUT`,
 rejected values (so a mistaken raw-argument field is not persisted in a tool
 error).
 
-## Adapter integration (not auto-wired)
+## Automatic ingestion and adapter integration
 
-### Verdict: automatic ingestion is not enabled
+### Automatic ingestion
+
+`apply(ctx)` subscribes to `internal/dispatch` with `{ global: true }` and
+handles `session/event`:
+
+- `plugin:dsh-auto-review/verdict` (or historical `autoReview/verdict`) →
+  `autoReviewVerdictToInput`;
+- `permissionRules/decision` → `permissionRulesDecisionToInput`.
+
+Human exceptions are enqueued with `addItem` (same dedupe as the tool path).
+The listener is silent on malformed events and storage errors so it cannot
+break console dispatch. It is best effort: both audit events are log-only,
+and if the producing plugin disables session audit on the current host (the
+checked-out `dsh-auto-review@0.15.12` / `dsh-permission-rules@0.8.15` on
+`0.3.0-rc.2`), no event is emitted and nothing is enqueued. No backfill, no
+retry.
+
+### Why the source events may be absent
 
 Checked on 2026-12-14 against DSH `0.3.0-rc.2` and the checkouts
 `dsh-auto-review@0.15.12` / `dsh-permission-rules@0.8.15`:
@@ -247,9 +266,9 @@ Checked on 2026-12-14 against DSH `0.3.0-rc.2` and the checkouts
    fallback marker, and the latter only sees the final pre-execute decision
    without telling whether a permission rule or another asker produced it.
 
-If auto-review or permission-rules later exposes an observer hook or calls
-`review_inbox_add`, the schemas above are ready. Wiring either call site is a
-change in those repositories and is **not** part of this MVP.
+The listener above is already wired to the durable session-event vocabulary;
+if the source plugins restore or enable audit, ingestion starts without
+changes to this plugin. Direct `review_inbox_add` calls remain available.
 
 ### How `dsh-auto-review` would call `review_inbox_add`
 
@@ -423,8 +442,9 @@ never touch the real profile's storage.
 - Inspected against the DSH `0.3.0-rc.2` checkout for the adapter/event
   evidence above; **not installed or activated** in a live DSH profile.
 - Not verified: rendered plugin row/icon/locale in the Web GUI; live
-  auto-review/permission-rules call sites (not wired); network/IM delivery
-  (out of scope); concurrent multi-process contention under heavy load.
+  auto-review/permission-rules audit emission (the listener is wired; audit
+  may be disabled on 0.3.0-rc.2); network/IM delivery (out of scope);
+  concurrent multi-process contention under heavy load.
 - No changes were made to `dsh-auto-review` or `dsh-permission-rules`.
 
 ## License

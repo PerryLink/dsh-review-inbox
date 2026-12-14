@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Wired best-effort automatic ingestion: listens to `internal/dispatch`
+  `session/event` for `plugin:dsh-auto-review/verdict` (and the historical
+  `autoReview/verdict` spelling) and `permissionRules/decision`; human
+  exceptions are enqueued through the same `addItem` path as the tools.
+- The listener is silent on malformed events/storage errors and does not
+  backfill; if a source plugin disables session audit on the current host,
+  ingestion is simply idle and `review_inbox_add` remains the explicit path.
+- Added `tests/ingest.test.mjs`; test suite now 26/26.
+
 ## 0.1.0 — 2026-12-14
 
 - Initial narrow MVP: local human-exception queue for `dsh-auto-review`
