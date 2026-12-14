@@ -210,14 +210,18 @@ handles `session/event`:
 
 - `plugin:dsh-auto-review/verdict` (or historical `autoReview/verdict`) →
   `autoReviewVerdictToInput`;
-- `permissionRules/decision` → `permissionRulesDecisionToInput`.
+- `permissionRules/decision` (including the 0.3.x `plugin:dsh-permission-rules/decision`
+  spelling) → `permissionRulesDecisionToInput`.
 
 Human exceptions are enqueued with `addItem` (same dedupe as the tool path).
 The listener is silent on malformed events and storage errors so it cannot
-break console dispatch. It is best effort: both audit events are log-only,
-and if the producing plugin disables session audit on the current host (the
-checked-out `dsh-auto-review@0.15.12` / `dsh-permission-rules@0.8.15` on
-`0.3.0-rc.2`), no event is emitted and nothing is enqueued. No backfill, no
+break console dispatch. It is best effort: both audit events are log-only.
+`permission-rules` with the 0.3.x audit bridge (PR #54) writes marked
+`plugin:dsh-permission-rules/decision` records on `0.3.0-rc.2`, so enforced
+asks are ingested there; older builds disable session audit and emit
+nothing. `dsh-auto-review@0.15.12` may still disable session audit on
+`0.3.0-rc.2`, so fallback verdicts may not arrive until that plugin adopts
+`appendPluginRecord` from `@deepseek-ai/dsh-session-store`. No backfill, no
 retry.
 
 ### Why the source events may be absent
@@ -241,8 +245,7 @@ Checked on 2026-12-14 against DSH `0.3.0-rc.2` and the checkouts
    - Both runtime services are evaluation/answerer surfaces, not observer APIs
      (`autoReviewRuntime.answerDetailed` is the answerer entry; no callback
      stream; `permissionRulesRuntime` exposes rule loading/commands).
-2. **On DSH 0.3.0-rc.2 those audit events are not a reliable listening
-   surface.**
+2. **On DSH 0.3.0-rc.2, source audit support depends on the plugin build.**
    - `appendPluginRecord` is exported from `@deepseek-ai/dsh-session-store` in
      0.3.0-rc.2, not from `@deepseek-ai/dsh-session`, where auto-review 0.15.12
      looks for it. With its checked-out peer (`0.2.3-alpha.4`),
@@ -250,9 +253,11 @@ Checked on 2026-12-14 against DSH `0.3.0-rc.2` and the checkouts
      `null`, so auto-review disables session-log audit and falls back to its
      in-memory mirror. (Its unmarked-host table also does not recognize
      `0.3.0-rc.2`.)
-   - `dsh-permission-rules` classifies `0.3.0-rc.2` as an unmarked host
-     (`isUnmarkedHostVersion('0.3.0-rc.2') === true`) and disables session-log
-     audit before its first append. No `permissionRules/decision` event lands.
+   - `dsh-permission-rules` 0.8.15 here includes the 0.3.x audit bridge
+     (PR #54): on `0.3.0-rc.2+` it writes marked
+     `plugin:dsh-permission-rules/decision` / `/network` records through
+     `appendPluginRecord`, so decision events do land. Pre-bridge builds keep
+     the old behavior and disable session-log audit on unmarked hosts.
 3. **First-party `approval/asked` / `approval/decided` cannot attribute the
    source.** They carry `toolName`, `callId`, `reason`, and an outcome, but no
    source, `ruleId`, or auto-review fallback marker. To use them we would have
