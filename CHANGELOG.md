@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-16
+
+- Added the `dsh-review-inbox` operations CLI (`bin/dsh-review-inbox.mjs`): list, show, resolve and JSON add.
+- Added CLI tests for add/list/show/resolve and error paths.
+- Verified temporary-profile install/uninstall; GUI tool invocation remains unverified.
+
 
 - Wired best-effort automatic ingestion: listens to `internal/dispatch`
   `session/event` for `plugin:dsh-auto-review/verdict` (and the historical

@@ -13,7 +13,7 @@ supersede decision with a note. It is intentionally small.
 > `autoReview/verdict` and `permissionRules/decision`; it is best-effort and
 > depends on the source plugin emitting its audit event (both may disable
 > session audit on 0.3.0-rc.2). See [Automatic ingestion](#automatic-ingestion).
-> It has not been installed into a live DSH profile or published to npm.
+> It was installed and removed in a temporary DSH profile on 2026-12-16; the four tools were not invoked in a running GUI session. It is not published to npm.
 
 ## MVP boundary
 
@@ -43,13 +43,22 @@ Out of scope for this MVP:
 
 The package has no runtime dependencies (Node built-ins only). When installed
 as a local DSH bundle, `cordis.patch.yml` inserts the `dsh-review-inbox` row
-and `apply()` registers the four tools. This MVP was exercised with
-`node --test`; it was **not** installed or activated in the running DSH
-profile, so the plugin row, icon and locale rendering remain unverified in
-the GUI.
+and `apply()` registers the four tools. This MVP was exercised with `node --test` and a temporary DSH profile install/remove on 2026-12-16; the plugin row, icon and locale rendering in a running GUI remain unverified.
 
 For manual/local development, point `DSH_HOME` at a throwaway directory before
 calling the tools. Never point tests at the real `$DSH_HOME`.
+
+## CLI (operations)
+
+```sh
+node bin/dsh-review-inbox.mjs list --home /tmp/dsh-home
+node bin/dsh-review-inbox.mjs show <id> --home /tmp/dsh-home
+node bin/dsh-review-inbox.mjs resolve <id> --decision approve --note "reviewed" --home /tmp/dsh-home
+node bin/dsh-review-inbox.mjs add --home /tmp/dsh-home --json '{"source":"auto-review","sessionId":"s1","tool":"bash","reason":"reviewer timed out"}'
+```
+
+The CLI uses the same storage and validation as the four model-visible tools,
+prints JSON, and accepts `--home` so it can target a throwaway profile.
 
 ## Storage
 
@@ -449,7 +458,7 @@ never touch the real profile's storage.
 - Targets DSH `0.3.x` (`engines.dsh: >=0.2.1-0 <0.4.0-0`), Node
   `^22.19.0 || >=24.0.0`; verified with Node `24.22.3` running `node --test`.
 - Inspected against the DSH `0.3.0-rc.2` checkout for the adapter/event
-  evidence above; **not installed or activated** in a live DSH profile.
+  evidence above; temporary profile install/remove verified; GUI invocation remains unverified. **Not published to npm**.
 - Not verified: rendered plugin row/icon/locale in the Web GUI; live
   auto-review/permission-rules audit emission (the listener is wired; audit
   may be disabled on 0.3.0-rc.2); network/IM delivery (out of scope);

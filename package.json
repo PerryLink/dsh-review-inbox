@@ -1,6 +1,6 @@
 {
   "name": "dsh-review-inbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Narrow local human-exception inbox for DeepSeek Harness auto-review fallbacks and permission-rule asks: add, list, show and resolve items without storing raw tool arguments.",
   "type": "module",
   "main": "./index.js",
@@ -19,7 +19,8 @@
     "icon.svg",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "bin"
   ],
   "dsh": {
     "manifestVersion": 1,
@@ -53,5 +54,8 @@
   "author": {
     "name": "PerryLink",
     "url": "https://github.com/PerryLink"
+  },
+  "bin": {
+    "dsh-review-inbox": "./bin/dsh-review-inbox.mjs"
   }
 }
