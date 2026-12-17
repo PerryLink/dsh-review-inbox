@@ -54,6 +54,7 @@ Commands:
   add       add an exception item from JSON
 
 Options:
+  --help, -h            show this help
   --home <dir>          DSH_HOME (default: $DSH_HOME or ~/.dsh)
   --status <status>     open|approved|rejected|superseded|all (list)
   --source <source>     auto-review|permission-rules (list)
@@ -66,7 +67,7 @@ Options:
 }
 
 async function main() {
-  if (options.help || command === 'help') {
+  if (options.help || command === 'help' || command === '--help' || command === '-h') {
     usage()
     return 0
   }

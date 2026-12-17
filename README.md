@@ -8,7 +8,7 @@ A narrow **local human-exception queue** for `dsh-auto-review` fallbacks and
 lets an operator list and inspect it, and records an approve / reject /
 supersede decision with a note. It is intentionally small.
 
-> **MVP status (0.1.0):** the bundle, tools, tests and adapter contract are
+> **MVP status (0.2.0):** the bundle, tools, CLI, tests and adapter contract are
 > implemented. Automatic ingestion listens to `session/event` dispatch for
 > `autoReview/verdict` and `permissionRules/decision`; it is best-effort and
 > depends on the source plugin emitting its audit event (both may disable
@@ -449,6 +449,9 @@ Coverage:
 - `tests/plugin.test.mjs` — manifest/engines/patch/license/locale/icon checks,
   README boundary/non-affiliation checks, DSH schema-subset checks, and schema
   validation of every tool's output and rendered text.
+- `tests/cli.test.mjs` — operations CLI add/list/show/resolve and `--help`.
+
+Current suite: **28/28** passing (`npm test`).
 
 Tests use a `mkdtemp` directory as `DSH_HOME` and remove it afterwards; they
 never touch the real profile's storage.

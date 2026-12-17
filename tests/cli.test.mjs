@@ -41,6 +41,10 @@ test('CLI adds, lists, shows and resolves an item', async () => {
     const item = JSON.parse(resolved.stdout)
     assert.equal(item.status, 'approved')
     assert.equal(item.note, 'ok')
+
+    const help = run(['--help'])
+    assert.equal(help.status, 0, help.stderr)
+    assert.match(help.stdout, /^Usage: dsh-review-inbox /)
   } finally {
     await s.dispose()
   }
