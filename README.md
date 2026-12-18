@@ -8,12 +8,14 @@ A narrow **local human-exception queue** for `dsh-auto-review` fallbacks and
 lets an operator list and inspect it, and records an approve / reject /
 supersede decision with a note. It is intentionally small.
 
-> **MVP status (0.2.0):** the bundle, tools, CLI, tests and adapter contract are
+> **MVP status (0.2.1):** the bundle, tools, CLI, tests and adapter contract are
 > implemented. Automatic ingestion listens to `session/event` dispatch for
 > `autoReview/verdict` and `permissionRules/decision`; it is best-effort and
 > depends on the source plugin emitting its audit event (both may disable
 > session audit on 0.3.0-rc.2). See [Automatic ingestion](#automatic-ingestion).
 > It was installed and removed in a temporary DSH profile on 2026-12-16; the four tools were not invoked in a running GUI session. It is not published to npm.
+
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 ## MVP boundary
 
@@ -451,17 +453,17 @@ Coverage:
   validation of every tool's output and rendered text.
 - `tests/cli.test.mjs` — operations CLI add/list/show/resolve and `--help`.
 
-Current suite: **28/28** passing (`npm test`).
+Current suite: **28/28** passing (`npm test`; re-run 2026-12-18 on Node `v24.22.3`).
 
 Tests use a `mkdtemp` directory as `DSH_HOME` and remove it afterwards; they
 never touch the real profile's storage.
 
 ## Compatibility and unverified items
 
-- Targets DSH `0.3.x` (`engines.dsh: >=0.2.1-0 <0.4.0-0`), Node
-  `^22.19.0 || >=24.0.0`; verified with Node `24.22.3` running `node --test`.
-- Inspected against the DSH `0.3.0-rc.2` checkout for the adapter/event
-  evidence above; temporary profile install/remove verified; GUI invocation remains unverified. **Not published to npm**.
+- Targets DSH `0.3.x` (`engines.dsh: >=0.2.1-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0`), Node
+  `^22.19.0 || >=24.0.0`; verified with Node `24.22.3` running `node --test` (2026-12-18 re-run; semver accepts `0.3.0-rc.4`, rejects `0.4.0-0`).
+- Inspected on 2026-12-14 against the DSH `0.3.0-rc.2` checkout for the adapter/event
+  evidence above; the rc.2 behavior notes are kept as historical evidence and were not re-run against rc.4. Temporary profile install/remove verified; GUI invocation remains unverified. **Not published to npm**.
 - Not verified: rendered plugin row/icon/locale in the Web GUI; live
   auto-review/permission-rules audit emission (the listener is wired; audit
   may be disabled on 0.3.0-rc.2); network/IM delivery (out of scope);
