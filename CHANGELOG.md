@@ -4,6 +4,8 @@
 
 - Compatibility: declare DeepSeek Harness `0.3.0-rc.4` support in `engines.dsh` (append `>=0.3.0-0 <0.4.0-0`; existing clause kept) and add the README verification stamp (`dsh-v0.3.0-rc.4` / 2026-12-18).
 - Docs: refresh the compatibility bullets and rerun `node --test` 28/28 on 2026-12-18; the rc.2 adapter/ingestion behavior notes remain historical evidence. No code change.
+- Docs (2026-12-19): update the MVP/npm status, add the Trust Suite cross-links, document the shared event contract against the 0.3.x source packages, and add explicit security / permissions / telemetry notes.
+- Release (2026-12-19): first npm publication of `dsh-review-inbox@0.2.1` (manual maintainer npm token; no npm provenance attestation).
 
 ## 0.2.0 — 2026-12-16
 

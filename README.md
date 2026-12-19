@@ -13,9 +13,14 @@ supersede decision with a note. It is intentionally small.
 > `autoReview/verdict` and `permissionRules/decision`; it is best-effort and
 > depends on the source plugin emitting its audit event (both may disable
 > session audit on 0.3.0-rc.2). See [Automatic ingestion](#automatic-ingestion).
-> It was installed and removed in a temporary DSH profile on 2026-12-16; the four tools were not invoked in a running GUI session. It is not published to npm.
+> It was installed and removed in a temporary DSH profile on 2026-12-16 and
+> re-checked with a packed tarball on 2026-12-19; the four tools were not
+> invoked in a running GUI session. **Published on npm as
+> `dsh-review-inbox@0.2.1` on 2026-12-19** (first release, maintainer npm
+> token, no npm provenance).
 
-Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18; re-checked
+2026-12-19 on Node `v24.22.3`).
 
 ## MVP boundary
 
@@ -41,11 +46,50 @@ Out of scope for this MVP:
 - No edits to `dsh-auto-review` or `dsh-permission-rules`; their integration
   call sites remain a separate change.
 
+## Trust Suite
+
+`dsh-review-inbox` is part of the PerryLink **Trust Suite**, a set of
+independent, non-official plugins:
+
+- [dsh-permission-rules](https://github.com/PerryLink/dsh-permission-rules) —
+  rule-based allow / deny / ask decisions and network policy.
+- [dsh-auto-review](https://github.com/PerryLink/dsh-auto-review) — second-model
+  review before risky tool calls.
+- **dsh-review-inbox** (this package) — the human-exception queue.
+- [dsh-audit-log](https://github.com/PerryLink/dsh-audit-log) — the hash-chained
+  audit authority, retention and SIEM export.
+- [dsh-review-lenses](https://github.com/PerryLink/dsh-review-lenses) — review
+  lenses for the Session review view (a UI filter, not in the event loop).
+
+This package and `dsh-audit-log` subscribe **independently** to the same host
+`internal/dispatch` `session/event` stream; they share no storage and do not
+import each other. The inbox queues only human exceptions, while the audit log
+records every mapped event. CUA evidence is captured by audit-log only. The
+shared contract, commands, verified layers and limits are documented in the
+audit-log repository:
+[docs/TRUST-SUITE.md](https://github.com/PerryLink/dsh-audit-log/blob/main/docs/TRUST-SUITE.md).
+
 ## Install and status
 
 The package has no runtime dependencies (Node built-ins only). When installed
 as a local DSH bundle, `cordis.patch.yml` inserts the `dsh-review-inbox` row
-and `apply()` registers the four tools. This MVP was exercised with `node --test` and a temporary DSH profile install/remove on 2026-12-16; the plugin row, icon and locale rendering in a running GUI remain unverified.
+and `apply()` registers the four tools. This MVP was exercised with
+`node --test` and a temporary DSH profile install/remove on 2026-12-16, and
+re-checked with a packed tarball on 2026-12-19; the plugin row, icon and locale
+rendering in a running GUI remain unverified.
+
+```sh
+# npm (first publication: 2026-12-19)
+dsh plugin --profile web add dsh-review-inbox
+
+# GitHub channel
+dsh plugin --profile web add github:PerryLink/dsh-review-inbox
+
+# local checkout or packed tarball
+dsh plugin --profile web add /path/to/dsh-review-inbox
+```
+
+`web` is only an example profile name; pass the profile you actually use.
 
 For manual/local development, point `DSH_HOME` at a throwaway directory before
 calling the tools. Never point tests at the real `$DSH_HOME`.
@@ -235,6 +279,16 @@ nothing. `dsh-auto-review` with PR #94 resolves `appendPluginRecord` from
 `plugin:dsh-auto-review/verdict` records on `0.3.0-rc.2`; older auto-review
 builds may still disable session audit and send no fallback verdicts. No
 backfill, no retry.
+
+Re-checked on 2026-12-19 against `dsh-permission-rules@0.10.1`,
+`dsh-auto-review@0.16.2`, and DSH `0.3.0-rc.4`: the source packages write
+`plugin:dsh-permission-rules/decision` and `plugin:dsh-auto-review/verdict`
+rows through the host plugin-record API, and their payloads contain the
+`toolName` / `action` / `outcome` / `fallback` / `escalation` fields the
+adapters read. Permission-rules network asks (`permissionRules/network`) and
+auto-review `rejection` / `circuit` / `state` / `override` rows remain out of
+scope. If a source plugin has session audit disabled, its events are absent and
+the inbox stays idle; this listener does not backfill.
 
 ### Why the source events may be absent
 
@@ -432,6 +486,23 @@ paste arguments into `reason`.
 - Data stays on the local machine under `$DSH_HOME/storages/dsh-review-inbox`.
   There is no network access, IM/email, or telemetry in this plugin.
 
+## Security, permissions and telemetry
+
+- **Permissions:** host-only Cordis plugin. It injects the `tools` service,
+  registers the four tools, and subscribes to `internal/dispatch`
+  (`session/event`). It registers no client/UI code and no network handlers.
+- **Data access:** reads/writes only the configured inbox storage directory
+  (`$DSH_HOME/storages/dsh-review-inbox/` by default) when invoked by the
+  operator, a tool call, the CLI, or the event listener.
+- **Network and telemetry:** no network access, no outbound telemetry, no
+  analytics, no remote calls, and no model calls.
+- **Security boundary:** resolving an item records a human decision only; it
+  does not approve, replay, or retry a tool call. The inbox is not a policy
+  enforcement point and does not replace the approval flow. Raw tool arguments
+  are rejected; `reason` is caller-supplied free text and is not secret-scanned.
+- **Non-official:** an independent community plugin, not affiliated with,
+  audited by, or endorsed by DeepSeek. It is not a certified security product.
+
 ## Tests
 
 ```sh
@@ -453,7 +524,7 @@ Coverage:
   validation of every tool's output and rendered text.
 - `tests/cli.test.mjs` — operations CLI add/list/show/resolve and `--help`.
 
-Current suite: **28/28** passing (`npm test`; re-run 2026-12-18 on Node `v24.22.3`).
+Current suite: **28/28** passing (`npm test`; re-run 2026-12-18 and 2026-12-19 on Node `v24.22.3`).
 
 Tests use a `mkdtemp` directory as `DSH_HOME` and remove it afterwards; they
 never touch the real profile's storage.
@@ -463,10 +534,17 @@ never touch the real profile's storage.
 - Targets DSH `0.3.x` (`engines.dsh: >=0.2.1-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0`), Node
   `^22.19.0 || >=24.0.0`; verified with Node `24.22.3` running `node --test` (2026-12-18 re-run; semver accepts `0.3.0-rc.4`, rejects `0.4.0-0`).
 - Inspected on 2026-12-14 against the DSH `0.3.0-rc.2` checkout for the adapter/event
-  evidence above; the rc.2 behavior notes are kept as historical evidence and were not re-run against rc.4. Temporary profile install/remove verified; GUI invocation remains unverified. **Not published to npm**.
+  evidence above; the rc.2 behavior notes are kept as historical evidence. The
+  event contract and payload fields were re-checked on 2026-12-19 against 0.3.x
+  source packages (see [Automatic ingestion](#automatic-ingestion)). Temporary
+  profile install/remove and packed-tarball install verified; GUI invocation
+  remains unverified. **Published to npm as `dsh-review-inbox@0.2.1` on
+  2026-12-19; first publication used a maintainer npm token and has no npm
+  provenance.**
 - Not verified: rendered plugin row/icon/locale in the Web GUI; live
-  auto-review/permission-rules audit emission (the listener is wired; audit
-  may be disabled on 0.3.0-rc.2); network/IM delivery (out of scope);
+  auto-review/permission-rules audit emission in a running GUI session (the
+  listener is wired and source event shapes were checked; audit may be disabled
+  by a source plugin or its host); network/IM delivery (out of scope);
   concurrent multi-process contention under heavy load.
 - No changes were made to `dsh-auto-review` or `dsh-permission-rules`.
 
