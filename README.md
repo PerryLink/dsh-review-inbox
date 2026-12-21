@@ -94,6 +94,15 @@ dsh plugin --profile web add /path/to/dsh-review-inbox
 For manual/local development, point `DSH_HOME` at a throwaway directory before
 calling the tools. Never point tests at the real `$DSH_HOME`.
 
+### Runtime Cost & Permissions at a Glance
+
+| Dimension | Declaration & Boundary |
+|---|---|
+| **Mounted Surface** | 4 host tools (`review_inbox_add`, `review_inbox_list`, `review_inbox_show`, `review_inbox_resolve`), `dsh-review-inbox` CLI, and passive `session/event` listener (host-only, no UI, zero third-party deps) |
+| **Permissions & Isolation** | Local append-only persistence under `$DSH_HOME/storages/dsh-review-inbox/`; raw tool arguments are never accepted or stored (allow-listed `evidence` + optional SHA-256 `toolArgsHash` only) |
+| **Network & Egress** | Zero network calls, zero webhooks/notifications, zero telemetry |
+| **Model & Context Cost** | 0 model calls; resolving an inbox item only records a human decision and never replays or executes tool calls |
+
 ## CLI (operations)
 
 ```sh
