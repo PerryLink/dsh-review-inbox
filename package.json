@@ -57,5 +57,9 @@
   },
   "bin": {
     "dsh-review-inbox": "./bin/dsh-review-inbox.mjs"
+  },
+  "homepage": "https://github.com/PerryLink/dsh-review-inbox#readme",
+  "bugs": {
+    "url": "https://github.com/PerryLink/dsh-review-inbox/issues"
   }
 }
