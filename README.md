@@ -8,7 +8,7 @@ A narrow **local human-exception queue** for `dsh-auto-review` fallbacks and
 lets an operator list and inspect it, and records an approve / reject /
 supersede decision with a note. It is intentionally small.
 
-> **MVP status (0.2.1):** the bundle, tools, CLI, tests and adapter contract are
+> **MVP status (0.2.2):** the bundle, tools, CLI, tests and adapter contract are
 > implemented. Automatic ingestion listens to `session/event` dispatch for
 > `autoReview/verdict` and `permissionRules/decision`; it is best-effort and
 > depends on the source plugin emitting its audit event (both may disable
@@ -16,7 +16,7 @@ supersede decision with a note. It is intentionally small.
 > It was installed and removed in a temporary DSH profile on 2026-12-16 and
 > re-checked with a packed tarball on 2026-12-19; the four tools were not
 > invoked in a running GUI session. **Published on npm as
-> `dsh-review-inbox@0.2.1` on 2026-12-19** (first release, maintainer npm
+> `dsh-review-inbox@0.2.2` on 2026-12-19** (first release, maintainer npm
 > token, no npm provenance).
 
 Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18; re-checked
@@ -540,14 +540,14 @@ never touch the real profile's storage.
 
 ## Compatibility and unverified items
 
-- Targets DSH `0.3.x` (`engines.dsh: >=0.2.1-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0`), Node
+- Targets DSH `0.3.x` (`engines.dsh: >=0.2.2-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0`), Node
   `^22.19.0 || >=24.0.0`; verified with Node `24.22.3` running `node --test` (2026-12-18 re-run; semver accepts `0.3.0-rc.4`, rejects `0.4.0-0`).
 - Inspected on 2026-12-14 against the DSH `0.3.0-rc.2` checkout for the adapter/event
   evidence above; the rc.2 behavior notes are kept as historical evidence. The
   event contract and payload fields were re-checked on 2026-12-19 against 0.3.x
   source packages (see [Automatic ingestion](#automatic-ingestion)). Temporary
   profile install/remove and packed-tarball install verified; GUI invocation
-  remains unverified. **Published to npm as `dsh-review-inbox@0.2.1` on
+  remains unverified. **Published to npm as `dsh-review-inbox@0.2.2` on
   2026-12-19; first publication used a maintainer npm token and has no npm
   provenance.**
 - Not verified: rendered plugin row/icon/locale in the Web GUI; live

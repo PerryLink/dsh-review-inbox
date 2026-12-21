@@ -33,7 +33,7 @@ async function readText(relative) {
 test('package.json, bundle patch, license and display metadata match the MVP contract', async () => {
   const pkg = JSON.parse(await readText('package.json'))
   assert.equal(pkg.name, 'dsh-review-inbox')
-  assert.equal(pkg.version, '0.2.1')
+  assert.equal(pkg.version, '0.2.2')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, './index.js')
