@@ -33,7 +33,7 @@ async function readText(relative) {
 test('package.json, bundle patch, license and display metadata match the MVP contract', async () => {
   const pkg = JSON.parse(await readText('package.json'))
   assert.equal(pkg.name, 'dsh-review-inbox')
-  assert.equal(pkg.version, '0.2.2')
+  assert.equal(pkg.version, '0.2.3')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, './index.js')
@@ -80,10 +80,10 @@ test('package.json, bundle patch, license and display metadata match the MVP con
 test('README states non-affiliation, MVP boundaries and the adapter contract', async () => {
   const readme = await readText('README.md')
   assert.match(readme, /not affiliated with DeepSeek/i)
-  assert.match(readme, /MVP boundary/i)
-  assert.match(readme, /Automatic ingestion/i)
+  assert.match(readme, /MVP scope/i)
+  assert.match(readme, /passive ingestion/i)
   assert.match(readme, /session\/event/)
-  assert.match(readme, /0\.3\.0-rc\.2/)
+  assert.match(readme, /0\.3\.0-rc\.4/)
   assert.match(readme, /\$DSH_HOME\/storages\/dsh-review-inbox/)
   for (const tool of ['review_inbox_add', 'review_inbox_list', 'review_inbox_show', 'review_inbox_resolve']) {
     assert.ok(readme.includes(tool), `README documents ${tool}`)

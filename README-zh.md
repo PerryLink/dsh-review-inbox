@@ -109,4 +109,6 @@ npm test
 
 本项目基于 [Apache-2.0](LICENSE) 许可证开源。
 
+本插件为社区作品，与 DeepSeek 官方无关。
+
 <!-- automd:footer -->

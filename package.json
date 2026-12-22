@@ -1,6 +1,6 @@
 {
   "name": "dsh-review-inbox",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Local human-exception inbox for DeepSeek Harness auto-review fallbacks and permission-rule asks: add, list, inspect, and resolve items with allow-listed evidence and SHA-256 hashes.",
   "type": "module",
   "main": "./index.js",

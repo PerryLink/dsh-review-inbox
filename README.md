@@ -109,4 +109,6 @@ npm test
 
 Licensed under the [Apache-2.0](LICENSE) License.
 
+Community plugin, not affiliated with DeepSeek.
+
 <!-- automd:footer -->
