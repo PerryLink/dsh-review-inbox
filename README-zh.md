@@ -7,7 +7,7 @@
 **面向 DeepSeek Harness `dsh-auto-review` 回退与 `dsh-permission-rules` 询问事件的本地人工异常队列——仅记录白名单证据，支持查看、去重与不可变裁决落盘。**
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行时依赖
+DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行时依赖
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -77,7 +77,7 @@ node bin/dsh-review-inbox.mjs resolve <id> --decision approve --note "reviewed" 
 
 ## 兼容性
 
-- **DeepSeek Harness**：`>=0.3.0-rc.4 <0.4.0-0`
+- **DeepSeek Harness**：`>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**：`>=24.9.0 <25`
 - **运行时依赖**：零依赖
 
