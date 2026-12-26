@@ -28,13 +28,15 @@ Install the plugin into your DeepSeek Harness profile:
 dsh plugin --profile web add dsh-review-inbox
 ```
 
-Inspect or resolve items from the CLI against a throwaway or target `DSH_HOME`:
+Inspect or resolve items from the CLI against a throwaway or target `DSH_HOME` (use `$env:TEMP\dsh-home` on Windows PowerShell):
 
 ```bash
 node bin/dsh-review-inbox.mjs list --home /tmp/dsh-home
 node bin/dsh-review-inbox.mjs show <id> --home /tmp/dsh-home
 node bin/dsh-review-inbox.mjs resolve <id> --decision approve --note "reviewed" --home /tmp/dsh-home
 ```
+
+Or try in chat after restarting your profile: `Use review_inbox_list to show all open human-exception items`.
 
 ## Core Capabilities
 

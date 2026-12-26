@@ -28,13 +28,15 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行
 dsh plugin --profile web add dsh-review-inbox
 ```
 
-通过 CLI 对指定 `DSH_HOME`（建议开发时指向临时目录）查询或裁决队列条目：
+通过 CLI 对指定 `DSH_HOME`（建议开发时指向临时目录；Windows PowerShell 可改为 `$env:TEMP\dsh-home`）查询或裁决队列条目：
 
 ```bash
 node bin/dsh-review-inbox.mjs list --home /tmp/dsh-home
 node bin/dsh-review-inbox.mjs show <id> --home /tmp/dsh-home
 node bin/dsh-review-inbox.mjs resolve <id> --decision approve --note "reviewed" --home /tmp/dsh-home
 ```
+
+重启对应 profile 后，也可在对话中直接试一句：`用 review_inbox_list 列出当前待人工裁决的异常队列条目`。
 
 ## 核心能力
 
