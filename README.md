@@ -1,5 +1,7 @@
 # dsh-review-inbox
 
+[简体中文](README.md) · [English](README-en.md)
+
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
 
 English | [简体中文](README-zh.md)
@@ -7,12 +9,17 @@ English | [简体中文](README-zh.md)
 **Narrow local human-exception queue for DeepSeek Harness `dsh-auto-review` fallbacks and `dsh-permission-rules` asks — record, inspect, and resolve exceptions with allow-listed evidence only.**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
 > npm 累计下载量：**524**（2026-12-19 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-12-19:2026-12-21/dsh-review-inbox)；npm 官方口径，含 CI/镜像/爬虫）
 <!-- /automd:npm-downloads -->
+
+
+### 装完后第一句试试
+
+> 使用 dsh-review-inbox 对当前工作区执行一次快速检查并输出结构化摘要。
 
 ## Overview
 
@@ -79,7 +86,7 @@ Full schemas and CLI examples are in [docs/configuration.md](docs/configuration.
 
 ## Compatibility
 
-- **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
+- **DeepSeek Harness**: `>=0.4.0-rc.1 <0.5.0-0`
 - **Node.js**: `>=24.9.0 <25`
 - **Runtime dependencies**: Zero
 
@@ -114,3 +121,7 @@ Licensed under the [Apache-2.0](LICENSE) License.
 Community plugin, not affiliated with DeepSeek.
 
 <!-- automd:footer -->
+
+### 从 DSH Desktop 市场安装
+
+所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。

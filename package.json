@@ -23,13 +23,17 @@
     "docs/*.md",
     "LICENSE",
     "CHANGELOG.md",
-    "bin"
+    "bin",
+    "README-en.md"
   ],
   "dsh": {
     "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
-    }
+    },
+    "capabilities": [
+      "tools:register"
+    ]
   },
   "engines": {
     "node": ">=24.9.0 <25",
@@ -47,7 +51,8 @@
     "auto-review",
     "permission-rules",
     "human-in-the-loop",
-    "exception-queue"
+    "exception-queue",
+    "perrylink"
   ],
   "license": "Apache-2.0",
   "repository": {

@@ -83,7 +83,7 @@ test('README states non-affiliation, MVP boundaries and the adapter contract', a
   assert.match(readme, /MVP scope/i)
   assert.match(readme, /passive ingestion/i)
   assert.match(readme, /session\/event/)
-  assert.match(readme, /0\.4\.0-alpha\.1/)
+  assert.match(readme, /0\.4\.0-rc\.1/)
   assert.match(readme, /\$DSH_HOME\/storages\/dsh-review-inbox/)
   for (const tool of ['review_inbox_add', 'review_inbox_list', 'review_inbox_show', 'review_inbox_resolve']) {
     assert.ok(readme.includes(tool), `README documents ${tool}`)

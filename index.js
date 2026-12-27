@@ -404,7 +404,22 @@ export function apply(ctx) {
     ctx.effect(() => ctx.tools.register(tool), `dsh-review-inbox: ${tool.name}`)
   }
   if (typeof ctx.on === 'function') {
-    ctx.on('internal/dispatch', createIngestListener(), { global: true })
+    const fiberSignal = ctx.fiber?.signal
+    const ingest = createIngestListener()
+    const registerIngest = () => ctx.on('internal/dispatch', (...args) => {
+      if (fiberSignal?.aborted) return
+      return ingest(...args)
+    }, { global: true })
+    if (typeof ctx.effect === 'function') {
+      ctx.effect(() => {
+        const dispose = registerIngest()
+        return () => {
+          if (typeof dispose === 'function') dispose()
+        }
+      }, 'dsh-review-inbox: internal/dispatch ingest')
+    } else {
+      registerIngest()
+    }
   }
 }
 
