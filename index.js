@@ -264,6 +264,7 @@ function makeAddTool() {
       'the existing id.',
     ].join('\n'),
     parameters: ADD_PARAMETERS,
+    isConcurrencySafe: () => false,
     output: {
       schema: ADD_OUTPUT_SCHEMA,
       render(_args, value) {
@@ -296,6 +297,7 @@ function makeListTool() {
       'items. count is the returned page size and total is the number of matching items before limit.',
     ].join('\n'),
     parameters: LIST_PARAMETERS,
+    isConcurrencySafe: () => true,
     output: {
       schema: LIST_OUTPUT_SCHEMA,
       render(_args, value) {
@@ -332,6 +334,7 @@ function makeShowTool() {
       'Works for open, approved, rejected and superseded items; resolution history is immutable once resolved.',
     ].join('\n'),
     parameters: SHOW_PARAMETERS,
+    isConcurrencySafe: () => true,
     output: {
       schema: SHOW_OUTPUT_SCHEMA,
       render(_args, value) {
@@ -374,6 +377,7 @@ function makeResolveTool() {
       'immutable and remain readable through review_inbox_show with status=all on list.',
     ].join('\n'),
     parameters: RESOLVE_PARAMETERS,
+    isConcurrencySafe: () => false,
     output: {
       schema: RESOLVE_OUTPUT_SCHEMA,
       render(_args, value) {
@@ -400,6 +404,7 @@ function makeTools() {
 
 /** Register the four review-inbox tools on the host's `tools` service. */
 export function apply(ctx) {
+  if (ctx?.fiber?.isDisposed || ctx?.fiber?.signal?.aborted) return
   for (const tool of makeTools()) {
     ctx.effect(() => ctx.tools.register(tool), `dsh-review-inbox: ${tool.name}`)
   }
@@ -407,7 +412,7 @@ export function apply(ctx) {
     const fiberSignal = ctx.fiber?.signal
     const ingest = createIngestListener()
     const registerIngest = () => ctx.on('internal/dispatch', (...args) => {
-      if (fiberSignal?.aborted) return
+      if (ctx?.fiber?.isDisposed || fiberSignal?.aborted) return
       return ingest(...args)
     }, { global: true })
     if (typeof ctx.effect === 'function') {

@@ -1,15 +1,13 @@
 # dsh-review-inbox
 
-[简体中文](README.md) · [English](README-en.md)
+English | [简体中文](README-zh.md)
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
-
-English | [简体中文](README-zh.md)
 
 **Narrow local human-exception queue for DeepSeek Harness `dsh-auto-review` fallbacks and `dsh-permission-rules` asks — record, inspect, and resolve exceptions with allow-listed evidence only.**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -17,9 +15,9 @@ DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 ·
 <!-- /automd:npm-downloads -->
 
 
-### 装完后第一句试试
+### Try This First
 
-> 使用 dsh-review-inbox 对当前工作区执行一次快速检查并输出结构化摘要。
+> Use `review_inbox_list` to show all open human-exception items and inspect details with `review_inbox_show`.
 
 ## Overview
 
@@ -86,8 +84,8 @@ Full schemas and CLI examples are in [docs/configuration.md](docs/configuration.
 
 ## Compatibility
 
-- **DeepSeek Harness**: `>=0.4.0-rc.1 <0.5.0-0`
-- **Node.js**: `>=24.9.0 <25 || >=26.13.1`
+- **DeepSeek Harness**: `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode)
+- **Node.js**: `^24.22.3 || >=26.13.1`
 - **Runtime dependencies**: Zero
 
 ## Extensions & Advanced Usage
@@ -125,3 +123,4 @@ Community plugin, not affiliated with DeepSeek.
 ### 从 DSH Desktop 市场安装
 
 所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
+<!-- /automd:footer -->
