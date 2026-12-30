@@ -71,5 +71,8 @@
   "homepage": "https://github.com/PerryLink/dsh-review-inbox#readme",
   "bugs": {
     "url": "https://github.com/PerryLink/dsh-review-inbox/issues"
+  },
+  "peerDependencies": {
+    "@perrylink/dsh-core": "^0.1.0"
   }
 }

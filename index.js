@@ -41,6 +41,7 @@ import {
   permissionRulesDecisionToInput,
 } from './lib/adapters.mjs'
 import { createIngestListener } from './lib/ingest.mjs'
+import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 
 export const name = 'dsh-review-inbox'
 export const inject = ['tools']
@@ -404,7 +405,7 @@ function makeTools() {
 
 /** Register the four review-inbox tools on the host's `tools` service. */
 export function apply(ctx) {
-  if (ctx?.fiber?.isDisposed || ctx?.fiber?.signal?.aborted) return
+  if (!isFiberLive(ctx)) return
   for (const tool of makeTools()) {
     ctx.effect(() => ctx.tools.register(tool), `dsh-review-inbox: ${tool.name}`)
   }
@@ -412,7 +413,7 @@ export function apply(ctx) {
     const fiberSignal = ctx.fiber?.signal
     const ingest = createIngestListener()
     const registerIngest = () => ctx.on('internal/dispatch', (...args) => {
-      if (ctx?.fiber?.isDisposed || fiberSignal?.aborted) return
+      if (!isFiberLive(ctx)) return
       return ingest(...args)
     }, { global: true })
     if (typeof ctx.effect === 'function') {
