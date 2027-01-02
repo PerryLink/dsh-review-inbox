@@ -1,66 +1,66 @@
 # dsh-review-inbox
 
-[![npm version](https://img.shields.io/npm/v/dsh-review-inbox?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-review-inbox)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![dshfind downloads](https://dshfind.com/api/badge/PerryLink/dsh-review-inbox?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-review-inbox?ref=badge)
+[简体中文](README.md) | **English** | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [हिन्दी](README-hi.md) | [Español](README-es.md) | [Português](README-pt.md) | [Français](README-fr.md) | [Deutsch](README-de.md) | [Русский](README-ru.md)
 
-[简体中文](README.md) · [English](README-en.md)
+**Local human-exception queue for DeepSeek Harness `dsh-auto-review` fallbacks and `dsh-permission-rules` asks — record, inspect, and resolve exceptions with allow-listed `evidence` and optional SHA-256 `toolArgsHash` only.**
 
-**Local human-exception inbox for DeepSeek Harness auto-review fallbacks and permission-rule asks: add, list, inspect, and resolve items with allow-listed evidence and SHA-256 hashes.**
-
-<!-- automd:compat -->
-> Compatibility: DSH `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · License `Apache-2.0`
-<!-- /automd:compat -->
-
-> Community plugin maintained by PerryLink (not affiliated with DeepSeek).
+> Compatibility: DSH `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies · See [Market Detail (EN)](docs/MARKET-en.md) / [市场详情（中文）](docs/MARKET-zh.md)
 
 ## Quick Start
 
-1. Install in your DSH profile:
+Install the plugin into your DeepSeek Harness profile:
 
 ```bash
-dsh plugin --profile <name> add dsh-review-inbox
+dsh plugin --profile web add dsh-review-inbox
 ```
 
-2. Verify the plugin is mounted:
+Inspect or resolve items from the CLI against a throwaway or target `DSH_HOME` (use `$env:TEMP\dsh-home` on Windows PowerShell):
 
 ```bash
-# macOS / Linux
-dsh --profile <name> --dump-config | grep -A4 'perrylink-review-inbox'
-# Windows PowerShell
-dsh --profile <name> --dump-config | Select-String 'perrylink-review-inbox' -Context 0,4
+node bin/dsh-review-inbox.mjs list --home /tmp/dsh-home
+node bin/dsh-review-inbox.mjs show <id> --home /tmp/dsh-home
+node bin/dsh-review-inbox.mjs resolve <id> --decision approve --note "reviewed" --home /tmp/dsh-home
 ```
 
-3. Uninstall anytime:
+After restarting your profile, try in chat: `Use review_inbox_list to show all open human-exception items and inspect details with review_inbox_show.`
 
-```bash
-dsh plugin --profile <name> remove dsh-review-inbox
-```
+## Core Capabilities
 
-### Try this first after install
+- **Four host tools + parity CLI**: Registers `review_inbox_add`, `review_inbox_list`, `review_inbox_show`, and `review_inbox_resolve`, backed by the same storage and validation engine as `dsh-review-inbox`.
+- **Append-only local persistence**: Writes full JSONL snapshots to `$DSH_HOME/storages/dsh-review-inbox/items.jsonl` serialized by an exclusive `wx` lock (`items.jsonl.lock`, 30 s stale threshold); reads fold by `id` (last write wins) with zero stale cache.
+- **Deduplication & immutable resolutions**: Deduplicates identical open items and records `approve`, `reject`, or `supersede` resolutions (`resolvedAt`, `resolvedBy`, `note`) as new appended snapshots.
+- **Strict privacy boundary**: Enforces `additionalProperties: false` and never accepts or stores raw tool arguments — only allow-listed `evidence` (`autoReviewVerdict`, `permissionDecision`) and optional SHA-256 `toolArgsHash`.
+- **Best-effort passive ingestion**: Subscribes to host `session/event` dispatches for `autoReview/verdict` and `permissionRules/decision` independently of `dsh-audit-log`.
 
-> Use dsh-review-inbox to run a quick dry-run check on my current workspace and summarize the results.
+## Commands & Tools
 
-### Install from DSH Desktop Marketplace
+Host-only (no Web UI panel), exposing four agent tools and one CLI:
 
-Browse all PerryLink plugins inside DSH Desktop: **Marketplace -> Sources -> Add Source -> paste** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **-> Select**. Installation still goes through npm identity verification and your confirmation.
+| Surface | Name | Purpose |
+| --- | --- | --- |
+| Agent tool | `review_inbox_add` | Queue an exception item (`source`, `sessionId`, `tool`, `reason`, optional `ruleId` and allow-listed `evidence`) |
+| Agent tool | `review_inbox_list` | List items filtered by status, source, or session |
+| Agent tool | `review_inbox_show` | Inspect a single item snapshot by `id` |
+| Agent tool | `review_inbox_resolve` | Record an `approve`, `reject`, or `supersede` decision with a note |
+| CLI | `dsh-review-inbox` | Run `list`, `show`, `resolve`, or `add` with `--home <dir>` |
 
-## Capabilities
+Full schemas and CLI examples are in [docs/configuration.md](docs/configuration.md).
 
-- **Declared Capabilities**: `tools:register`
-- **DSH 0.4.0-rc.1 Ready**: Uses Cordis 4.x lifecycle management, cancellation propagation, and strict schema validation.
+## Configuration
 
-## Permissions & Security Boundary
+No extra config keys are required beyond `cordis.patch.yml` (Cordis ID: `perrylink-review-inbox`). Set `DSH_HOME` or CLI `--home` to override the storage root (`~/.dsh` by default; stored under `$DSH_HOME/storages/dsh-review-inbox`). See [docs/configuration.md](docs/configuration.md).
 
-- **Declared Capabilities**: `tools:register`
-- **Local-First Execution**: Runs inside your local DeepSeek Harness runtime with zero telemetry sent to PerryLink.
-- **Compatibility**: DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`, Node.js `>=24.9.0 <25 || >=26.13.1`.
+## Security Boundaries & Limitations
+
+- **Zero network, zero model calls**: Never sends webhooks, IM, email, telemetry, or LLM requests.
+- **Decision record only**: Resolving an item records a human decision; it never approves, replays, or retries a blocked tool call.
+- **Intentional MVP scope**: No SLA, owner assignment, comment threads, multi-level approval chains, or Web UI panel.
+- **Ecosystem**: Part of the PerryLink Trust Suite (`dsh-auto-review`, `dsh-permission-rules`, `dsh-audit-log`, `dsh-review-lenses`). See [docs/family.md](docs/family.md).
 
 ## Development & License
 
 ```bash
-pnpm install
-pnpm test
+pnpm run check
 ```
 
-Released under the Apache-2.0 License.
+Licensed under [Apache-2.0](LICENSE). Community plugin, not affiliated with DeepSeek.

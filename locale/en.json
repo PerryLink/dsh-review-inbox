@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Review inbox",
-    "description": "Local human-exception queue for auto-review fallbacks and permission-rule asks: add, list, show and resolve items without storing raw tool arguments."
+    "description": "Local human-exception queue for auto-review fallbacks and permission-rule asks: add, list, show and resolve items without storing raw tool arguments.",
+    "detail": "docs/MARKET-en.md"
   }
 }

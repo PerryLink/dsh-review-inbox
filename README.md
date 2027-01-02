@@ -1,39 +1,20 @@
 # dsh-review-inbox
 
-English | [简体中文](README-zh.md)
+**简体中文** | [English](README-en.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [हिन्दी](README-hi.md) | [Español](README-es.md) | [Português](README-pt.md) | [Français](README-fr.md) | [Deutsch](README-de.md) | [Русский](README-ru.md)
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
+**面向 DeepSeek Harness `dsh-auto-review` 回退与 `dsh-permission-rules` `ask` 事件的本地人工例外队列：仅以白名单 `evidence` 与可选 SHA-256 `toolArgsHash` 记录、查看并解决例外条目，绝不落盘工具参数原文。**
 
-**Narrow local human-exception queue for DeepSeek Harness `dsh-auto-review` fallbacks and `dsh-permission-rules` asks — record, inspect, and resolve exceptions with allow-listed evidence only.**
+> 兼容性：DSH `>=0.4.0-rc.1 <0.5.0-0`（已适配 `0.4.1-alpha.1` PTC 默认模式） · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · 零运行时依赖 · 详见 [市场详情（中文）](docs/MARKET-zh.md) / [Market Detail (EN)](docs/MARKET-en.md)
 
-<!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
-<!-- /automd:compat -->
+## 快速上手
 
-<!-- automd:npm-downloads -->
-> npm 累计下载量：**524**（2026-12-19 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-12-19:2026-12-21/dsh-review-inbox)；npm 官方口径，含 CI/镜像/爬虫）
-<!-- /automd:npm-downloads -->
-
-
-### Try This First
-
-> Use `review_inbox_list` to show all open human-exception items and inspect details with `review_inbox_show`.
-
-## Overview
-
-`dsh-review-inbox` is a lightweight, host-only local exception queue in the PerryLink Trust Suite. When `dsh-auto-review` falls back or `dsh-permission-rules` raises an `ask`, operators can record the exception, list and inspect open items, and append an immutable `approve`, `reject`, or `supersede` decision with a note.
-
-Raw tool arguments are never accepted or persisted: the inbox accepts only an allow-listed `evidence` object (`autoReviewVerdict`, `permissionDecision`, and an optional SHA-256 `toolArgsHash`), storing append-only JSONL snapshots locally under `$DSH_HOME/storages/dsh-review-inbox/items.jsonl`.
-
-## Quick Start
-
-Install the plugin into your DeepSeek Harness profile:
+安装插件到 DeepSeek Harness profile：
 
 ```bash
 dsh plugin --profile web add dsh-review-inbox
 ```
 
-Inspect or resolve items from the CLI against a throwaway or target `DSH_HOME` (use `$env:TEMP\dsh-home` on Windows PowerShell):
+通过 CLI 针对临时或目标 `DSH_HOME` 查看与处理条目（Windows PowerShell 可使用 `$env:TEMP\dsh-home`）：
 
 ```bash
 node bin/dsh-review-inbox.mjs list --home /tmp/dsh-home
@@ -41,86 +22,45 @@ node bin/dsh-review-inbox.mjs show <id> --home /tmp/dsh-home
 node bin/dsh-review-inbox.mjs resolve <id> --decision approve --note "reviewed" --home /tmp/dsh-home
 ```
 
-Or try in chat after restarting your profile: `Use review_inbox_list to show all open human-exception items`.
+重启 profile 后也可直接在对话中试一句：`使用 review_inbox_list 列出所有待处理的人工例外条目，并用 review_inbox_show 查看详情。`
 
-## Core Capabilities
+## 核心能力
 
-- **Four host tools + parity CLI**: Registers `review_inbox_add`, `review_inbox_list`, `review_inbox_show`, and `review_inbox_resolve`, backed by the same storage and validation logic as `dsh-review-inbox`.
-- **Append-only local persistence**: Writes full JSONL snapshots to `$DSH_HOME/storages/dsh-review-inbox/items.jsonl` serialized by an exclusive `wx` lock (`items.jsonl.lock`, 30 s stale threshold); reads fold by `id` (last write wins) with zero stale in-memory cache.
-- **Deduplication & immutable resolutions**: Deduplicates identical open items and records resolutions (`resolvedAt`, `resolvedBy`, `note`) as new appended snapshots without mutating prior lines.
-- **Strict privacy boundary**: Rejects unknown fields (`additionalProperties: false`) and never accepts or stores raw tool arguments — only allow-listed `evidence` and optional SHA-256 `toolArgsHash`.
-- **Best-effort passive ingestion**: Listens to host `session/event` dispatch for `autoReview/verdict` and `permissionRules/decision` independently of `dsh-audit-log`.
+- **四工具 + 同口径 CLI**：注册 `review_inbox_add`、`review_inbox_list`、`review_inbox_show`、`review_inbox_resolve`，与 `dsh-review-inbox` CLI 共享同一套校验和存储逻辑。
+- **追加式本地持久化**：通过独占 `wx` 锁（`items.jsonl.lock`，30 秒过期阈值）将完整 JSONL 快照写入 `$DSH_HOME/storages/dsh-review-inbox/items.jsonl`，读取按 `id` 折叠（后写覆盖前写），无陈旧内存缓存。
+- **自动去重与不可变决策**：相同未决条目自动去重；解决条目时追加包含 `resolvedAt`、`resolvedBy`、`note` 的新快照，不篡改历史行。
+- **严格隐私边界**：强制 `additionalProperties: false`，绝不接收或保存工具参数原文，仅接受白名单 `evidence`（`autoReviewVerdict`、`permissionDecision`）与可选 SHA-256 `toolArgsHash`。
+- **被动订阅（passive ingestion）**：独立监听宿主 `session/event` 分发的 `autoReview/verdict` 与 `permissionRules/decision`，与 `dsh-audit-log` 解耦。
 
-## How It Works
+## 命令与工具
 
-1. **Ingestion or Tool Add**: Exceptions enter either via `review_inbox_add` / CLI `add` or passively from host `session/event` dispatches emitted by `dsh-auto-review` and `dsh-permission-rules`.
-2. **Serialized JSONL Append**: Under an exclusive lock file, the item snapshot is validated against the strict allow-list schema and appended to `items.jsonl` (repairing missing trailing newlines and skipping torn lines on read).
-3. **Human Decision Recording**: Operators list, inspect, and resolve items (`approve` / `reject` / `supersede`), appending a new snapshot for the same `id`.
+本插件为纯 Host 端实现（无 Web UI 面板），提供 4 个 Agent 工具与 1 个 CLI：
 
-## Commands, Tools & UI
-
-`dsh-review-inbox` is host-only (no Web UI panel) and provides four tools plus a CLI:
-
-| Surface | Name | Purpose |
+| 入口 | 名称 | 用途 |
 | --- | --- | --- |
-| Agent tool | `review_inbox_add` | Queue an exception item (`source`, `sessionId`, `tool`, `reason`, optional `ruleId` and allow-listed `evidence`) |
-| Agent tool | `review_inbox_list` | List items filtered by status, source, or session |
-| Agent tool | `review_inbox_show` | Inspect a single item snapshot by `id` |
-| Agent tool | `review_inbox_resolve` | Record an `approve`, `reject`, or `supersede` decision with a note |
-| CLI | `dsh-review-inbox` | Run `list`, `show`, `resolve`, or `add` with `--home <dir>` |
+| Agent 工具 | `review_inbox_add` | 入队例外条目（`source`、`sessionId`、`tool`、`reason`，可选 `ruleId` 与白名单 `evidence`） |
+| Agent 工具 | `review_inbox_list` | 按状态、来源或会话筛选列出条目 |
+| Agent 工具 | `review_inbox_show` | 按 `id` 查看单条快照详情 |
+| Agent 工具 | `review_inbox_resolve` | 记录 `approve`、`reject` 或 `supersede` 人工决策与备注 |
+| CLI | `dsh-review-inbox` | 使用 `--home <dir>` 执行 `list`、`show`、`resolve`、`add` |
 
-Full schemas and CLI examples are in [docs/configuration.md](docs/configuration.md).
+完整 Schema 与 CLI 示例见 [docs/configuration.md](docs/configuration.md)。
 
-## Configuration
+## 配置
 
-`dsh-review-inbox` has zero runtime dependencies and requires no extra config keys beyond `cordis.patch.yml`. Set `DSH_HOME` (or `--home` on the CLI) to control the storage root (`~/.dsh` by default). See [docs/configuration.md](docs/configuration.md).
+零额外必填配置项，安装后通过 `cordis.patch.yml` 自动挂载（Cordis ID：`perrylink-review-inbox`）。可通过环境变量 `DSH_HOME` 或 CLI `--home` 指定存储根目录（默认 `~/.dsh`，数据位于 `$DSH_HOME/storages/dsh-review-inbox`）。详见 [docs/configuration.md](docs/configuration.md)。
 
-## Security Boundaries, Permissions & Known Limitations
+## 安全边界与已知限制
 
-- **Zero network, zero model calls**: Never sends webhooks, emails, chat messages, telemetry, or LLM requests.
-- **Decision record only**: Resolving an item records a human decision; it never approves, replays, or retries a blocked tool call.
-- **Intentional MVP scope**: No SLA, priority, owner assignment, multi-level approval chains, or Web UI panel.
-- **Verification boundary**: Verified with `node --test` and temporary-profile install/remove smoke checks; live GUI session tool invocation and icon rendering remain unverified.
+- **零外联、零模型调用**：不发送 webhook、IM、email、遥测或 LLM 请求。
+- **仅记录决策**：将条目解决为 `approve` 只会追加不可变决策记录，不会自动放行、重放或重试被拦截的工具调用。
+- **克制的 MVP scope**：不包含 SLA、责任人（owner）分派、评论串（comment thread）、多级审批流或独立 Web UI。
+- **生态协同**：属于 PerryLink Trust Suite（与 `dsh-auto-review`、`dsh-permission-rules`、`dsh-audit-log`、`dsh-review-lenses` 协同），目录见 [docs/family.md](docs/family.md)。
 
-## Compatibility
-
-- **DeepSeek Harness**: `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode)
-- **Node.js**: `^24.22.3 || >=26.13.1`
-- **Runtime dependencies**: Zero
-
-## Extensions & Advanced Usage
-
-- **Trust Suite pairing**: Pair `dsh-review-inbox` with `dsh-permission-rules`, `dsh-auto-review`, `dsh-audit-log`, and `dsh-review-lenses` — `dsh-review-inbox` and `dsh-audit-log` subscribe independently to `session/event` without sharing storage.
-- **Throwaway testing**: Always pass `--home /tmp/dsh-home` (or override `DSH_HOME`) during local testing so your real `$DSH_HOME` remains untouched.
-
-## FAQ
-
-**Does resolving an item as `approve` automatically execute the blocked tool call?**
-No. Resolving only appends an immutable human decision record (`resolvedAt`, `resolvedBy`, `note`).
-
-**Can raw tool arguments leak into `items.jsonl`?**
-No. Input validation enforces `additionalProperties: false` and permits only allow-listed `evidence` fields plus an optional SHA-256 `toolArgsHash`.
-
-**Does `dsh-review-inbox` depend on `dsh-audit-log`?**
-No. Both subscribe independently to the host `session/event` stream and share no storage or imports.
-
-## Ecosystem & Interoperability
-
-`dsh-review-inbox` is part of the PerryLink Trust Suite (`dsh-permission-rules`, `dsh-auto-review`, `dsh-review-inbox`, `dsh-audit-log`, `dsh-review-lenses`) within the PerryLink DeepSeek Harness plugin family. See [docs/family.md](docs/family.md) for the complete PerryLink plugin catalog.
-
-## Development & License
+## 开发与许可证
 
 ```bash
-npm test
+pnpm run check
 ```
 
-Licensed under the [Apache-2.0](LICENSE) License.
-
-Community plugin, not affiliated with DeepSeek.
-
-<!-- automd:footer -->
-
-### 从 DSH Desktop 市场安装
-
-所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
-<!-- /automd:footer -->
+基于 [Apache-2.0](LICENSE) 许可证发布。Community plugin, not affiliated with DeepSeek.
